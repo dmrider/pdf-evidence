@@ -73,7 +73,9 @@ The engine object provides `version()`, `render_id()` and `open_document(path)`;
 file names are stored by applications with their results. They are public interface: they
 change only in a major version. A render id changes whenever a page renders differently, which
 makes old OCR cache entries miss instead of being reused; `tests/test_golden.py` fails when the
-render changes without a new render id.
+render changes without a new render id. Word boxes are the same on every platform; rendered
+pixels of text are not (on macOS, PDFium draws the standard PDF fonts with the system's fonts), so
+the golden pixels are recorded per platform and an OCR cache belongs to the machine that made it.
 
 **Threads.** PDFium is not thread-safe. Every call into it takes one process-wide lock and
 releases it before returning, so threads take turns call by call. To read many documents at
