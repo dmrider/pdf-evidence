@@ -1,0 +1,6 @@
+# Reviewed false positives for the pre-publish scan (one regular expression per line).
+# Made-up test PDFs, built by tests/pdf_fixtures.py, used by the golden test.
+^file\s+(commit \w+ )?tests/golden/[a-z0-9-]+\.pdf
+# SHA-256 hashes of rendered pages: their digit runs look like ids.
+^id\s+tests/golden/golden\.json:\d+
+^id\s+commit \w+ \(added lines\):\d+\s+(359941322|456441173|430274147|837631099)$

@@ -1,0 +1,43 @@
+[project]
+name = "pdf-evidence"
+version = "0.0.1"
+description = "Read PDFs as evidence: page text and word boxes, OCR with a word cache, and checking that a reported value is printed where it is said to be."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]
+authors = [{ name = "Diego Tovar" }]
+requires-python = ">=3.11"
+dependencies = [
+    "pypdfium2>=5.0",
+    "pillow>=10.0.0",
+    "pytesseract>=0.3.10",
+    "pyyaml>=6.0",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Text Processing",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    # Build the made-up test PDFs (tests/pdf_fixtures.py). Never needed at run time.
+    "reportlab>=4.0",
+    "pypdf>=5.0",
+    # pypdf needs it to write the AES-encrypted test PDF.
+    "cryptography>=3.1",
+]
+
+[project.urls]
+Source = "https://github.com/dmrider/pdf-evidence"
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pdf_evidence"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

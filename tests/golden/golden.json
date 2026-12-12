@@ -1,0 +1,39 @@
+{
+  "ocr": {
+    "scanned.pdf": "48cb4362f0c81089783a3e7f532ff93476ca359941322b7dc720c0c605e91e84"
+  },
+  "render_id": "pdfium-r2",
+  "renders": {
+    "crop-offset-rotated-90.pdf": {
+      "300dpi": "a65ef1844a542be320ec98e2edddaf054ae896b79c531319386938cbf308edfd",
+      "72dpi": "e26e8eda72483db83bb8a990334b6f1faad1f91441b58f3003180e0719db2d10",
+      "words": "9d6689d506de5f588fd99d35577300f931b1a90c4cbe5a1866d85d49ab35be71"
+    },
+    "flowsheet.pdf": {
+      "300dpi": "927d0be6c1704b62e456441173b00055b39c13ec166ee059be9547d87047156b",
+      "72dpi": "10d2ac84ec26cc4cdb85695deaeab7b6820dd7cc4d8ba4991cb11b16ed348bc5",
+      "words": "482e4af656cf453a1cbcaf0566179343fd19d2f844898bc61d8e0ab8605d1444"
+    },
+    "images.pdf": {
+      "300dpi": "5788a6607eeee6bf5080b258521ad6325746e1b19845baee22b983e9d9e21678",
+      "72dpi": "2b947a193687aa4d4b969de698e989819bd3cffc629edfb409f8e610d6359cc8",
+      "words": "22e2e31d84a2ad2afe430274147bcdf8126906ef467b31bac6b4024aff4098c4"
+    },
+    "rotated-90.pdf": {
+      "300dpi": "af9b989d6393e1dd94d6b0687bbf3c895a921c8897feaf80e9ca0df8b159d8db",
+      "72dpi": "6e57d27e6f393744c73ab494bb008952780618a3edb56350a75c069e4616a6cc",
+      "words": "c4c075edcaf3328dcfad50cdb077f65dda20c6767a2778d80d124287adcfe313"
+    },
+    "scanned.pdf": {
+      "300dpi": "e605b69c8b2256e1f16f1f28a448a997b0148bd17962e5621c3c63a94aa744ef",
+      "72dpi": "cc99bcbd48cadcdc4ae21291862bdf6db9288c2555bab6c044edb40724273cf0",
+      "words": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "turned-icon.pdf": {
+      "300dpi": "fee164d943f27ff9a7a04252b22b3cf88f5e8e4e837631099b39e793ec212ce1",
+      "72dpi": "118e15c8c77ca4f2a1186f90f0a358c6f78e87635c25221bc93efc3831c37ca2",
+      "words": "c1428ba3c4d45486adc037b2da5788043336e17ce1a617a0cd4fa5a376dd3032"
+    }
+  },
+  "tesseract": "5.5.3.20260724"
+}

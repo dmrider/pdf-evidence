@@ -1,0 +1,30 @@
+# Made-up example: checks on values read from an invoice.
+rules:
+  - id: required.invoice_number
+    type: required
+    field: invoice_number
+
+  - id: text.supplier_name
+    type: non_empty_string
+    field: supplier_name
+
+  - id: range.total_amount
+    type: range
+    field: total_amount
+    min: 0
+    max: 100000
+
+  - id: dates.issued_before_due
+    type: date_before
+    field_a: issue_date
+    field_b: due_date
+
+  - id: match.totals_agree
+    type: exact_match
+    field_a: total_amount
+    field_b: total_on_summary
+
+  - id: format.invoice_number
+    type: regex_match
+    field: invoice_number
+    pattern: "^INV-\\d{4,}$"

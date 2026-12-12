@@ -1,0 +1,25 @@
+# Made-up example: plausible ranges for values read from a lab report. A value that is not
+# printed is skipped (optional), not failed; use a `required` rule when it must be there.
+rules:
+  - id: required.collected_date
+    type: required
+    field: collected_date
+
+  - id: range.glucose_mmol_l
+    type: range
+    field: glucose
+    min: 1
+    max: 40
+    optional: true
+
+  - id: range.hemoglobin_g_l
+    type: range
+    field: hemoglobin
+    min: 30
+    max: 250
+    optional: true
+
+  - id: dates.collected_before_reported
+    type: date_before
+    field_a: collected_date
+    field_b: reported_date
