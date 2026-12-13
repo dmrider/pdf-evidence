@@ -151,7 +151,7 @@ def test_text_outside_the_crop_box_is_not_read(doc_root):
 def test_words_and_symbols_read_the_same(doc_root):
     with open_pdf(_fixture(doc_root, "flowsheet.pdf")) as doc:
         texts = [w.text for w in doc.words(0)]
-    for token in ("±", "µmol/L", "°C.", "fifth", "affinity", "3.9-5.5", ">", "2025-01-15", "26-May"):
+    for token in ("±", "µm/s", "°C.", "fifth", "affinity", "3.9-5.5", ">", "2025-01-15", "26-May"):
         assert token in texts
 
 
@@ -188,11 +188,11 @@ def test_embedded_images(doc_root):
 
 
 def test_a_turned_icon_glyph_does_not_break_the_line_it_sits_on(doc_root):
-    # A turned glyph goes on a line of its own after the line it sits on, so "CD4/CD8 Ratio High"
+    # A turned glyph goes on a line of its own after the line it sits on, so "Battery Health Low"
     # reads on as one phrase (as PyMuPDF reads it when the glyph is in its own block).
     with open_pdf(pdf_fixtures.write_turned_icon_pdf(doc_root / "icon.pdf")) as doc:
         texts = [w.text for w in doc.words(0)]
-    assert texts[:4] == ["CD4/CD8", "Ratio", "High", "91%"]
+    assert texts[:4] == ["Battery", "Health", "Low", "18%"]
     assert texts.index("m") < texts.index("Next")
 
 

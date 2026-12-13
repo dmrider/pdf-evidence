@@ -5,7 +5,7 @@ has a value in several columns. `verify_readings` checks that a value is printed
 this module checks that it sits under the date the reading states. A value read from another
 date's column is a real number on the page, so without this check it passes unflagged.
 
-Pure functions over the page's `Word`s, like `locator.py`. Nothing here knows a lab's layout:
+Pure functions over the page's `Word`s, like `locator.py`. Nothing here knows one report's layout:
 a date column is found from the page itself, as a row of printed dates with nothing else
 between them, and a value belongs to the column it lies under.
 

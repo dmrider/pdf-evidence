@@ -143,7 +143,7 @@ def test_no_text_on_the_page_is_not_found():
 
 
 def test_free_text_is_matched_as_a_passage_and_highlights_all_of_it():
-    passage = "Patient reports fatigue and poor sleep over the last three months"
+    passage = "Tenant reports damp walls and poor heating over the last three months"
     words = row(passage.split(), 100, step=45)
     found = locate_on_page(words, passage, passage, kind="text")
     assert found.status == "found"
@@ -151,8 +151,8 @@ def test_free_text_is_matched_as_a_passage_and_highlights_all_of_it():
 
 
 def test_free_text_with_one_wrong_word_still_matches_fuzzily():
-    passage = "Patient reports fatigue and poor sleep over the last three months"
-    page = passage.replace("fatigue", "fatique")
+    passage = "Tenant reports damp walls and poor heating over the last three months"
+    page = passage.replace("heating", "heatinq")
     words = row(page.split(), 100, step=45)
     found = locate_on_page(words, passage, passage, kind="text")
     assert (found.status, found.stage) == ("found", "fuzzy")

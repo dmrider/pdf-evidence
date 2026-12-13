@@ -7,7 +7,9 @@ arguments and returns the engine: any object (a module is fine) with
 * `render_id() -> str`: the engine and how it renders pages (`pdfium-r2`). It keys the OCR word
   cache, so it must change whenever a page renders differently (see `tests/test_golden.py`);
 * `open_document(path) -> backend`: an open document with the methods `PdfDocument` calls,
-  raising `PdfEvidenceError("UNSUPPORTED_PDF", ...)` for a file it cannot open.
+  raising `PdfEvidenceError("UNSUPPORTED_PDF", ...)` for a file it cannot open. The backend may
+  also have `paths`, `text_runs` and `raw_text` (`vectors.py`); without them those calls raise
+  DEPENDENCY_UNAVAILABLE.
 
 The factory runs on first use, so an engine whose library is not installed fails only when it is
 chosen, with `DEPENDENCY_UNAVAILABLE`, never by falling back to another engine. `pdfium`
@@ -26,6 +28,7 @@ from typing import Any, Callable
 
 from pdf_evidence.errors import PdfEvidenceError
 from pdf_evidence.locator import Word
+from pdf_evidence.vectors import PathObject, TextRun
 
 DEFAULT_ENGINE = "pdfium"
 
@@ -150,3 +153,29 @@ class PdfDocument:
         """Embedded raster images on the page: width, height (pixels), size_bytes, format,
         bbox_on_page ([x0, y0, x1, y1] in points from the top-left of the unrotated crop box)."""
         return self._doc.images(number)
+
+    # The page as a drawing (`pdf_evidence.vectors`). Optional for an engine: `pdfium` has them.
+
+    def _drawing(self, method: str) -> Any:
+        read = getattr(self._doc, method, None)
+        if read is None:
+            raise PdfEvidenceError(
+                "DEPENDENCY_UNAVAILABLE",
+                f"PDF engine {self.engine!r} does not read {method}; use {DEFAULT_ENGINE!r}",
+                retryable=False,
+            )
+        return read
+
+    def paths(self, number: int) -> list[PathObject]:
+        """Every path object on the page (lines, rectangles, shapes), past the page edge included."""
+        return self._drawing("paths")(number)
+
+    def text_runs(self, number: int) -> list[TextRun]:
+        """Every text object on the page with its font size, past the page edge included."""
+        return self._drawing("text_runs")(number)
+
+    def raw_text(self, number: int) -> str:
+        """The engine's own text of the whole page, in its order, text past the page edge included.
+        `text` is the text as shown, laid out for reading; this is for parsers written against
+        PDFium's text."""
+        return self._drawing("raw_text")(number)

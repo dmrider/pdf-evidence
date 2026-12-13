@@ -1,0 +1,25 @@
+# Made-up example: plausible ranges for values read from a utility meter statement. A value that
+# is not printed is skipped (optional), not failed; use a `required` rule when it must be there.
+rules:
+  - id: required.read_date
+    type: required
+    field: read_date
+
+  - id: range.water_m3
+    type: range
+    field: water_m3
+    min: 0
+    max: 5000
+    optional: true
+
+  - id: range.electricity_kwh
+    type: range
+    field: electricity_kwh
+    min: 0
+    max: 100000
+    optional: true
+
+  - id: dates.read_before_billed
+    type: date_before
+    field_a: read_date
+    field_b: billed_date

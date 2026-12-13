@@ -26,6 +26,7 @@ from pypdfium2.version import PDFIUM_INFO, PYPDFIUM_INFO
 
 from pdf_evidence.errors import PdfEvidenceError
 from pdf_evidence.locator import Word
+from pdf_evidence.vectors import PathObject, Segment, TextRun, overlaps
 
 _LOCK = threading.RLock()
 
@@ -145,6 +146,13 @@ def _shown_box(box: tuple[float, float, float, float], crop: tuple[float, float,
     if rotation == 270:
         return y0, width - x1, y1, width - x0
     return x0, y0, x1, y1
+
+
+def _shown_point(x: float, y: float, crop: tuple[float, float, float, float],
+                 rotation: int) -> tuple[float, float]:
+    """A user-space point as points from the top-left of the page as shown (as `_shown_box`)."""
+    sx, sy, _, _ = _shown_box((x, y, x, y), crop, rotation)
+    return sx, sy
 
 
 def _unrotated_box(box: tuple[float, float, float, float],
@@ -371,4 +379,90 @@ class PdfiumDocument:
                     )
                 return images
             finally:
+                page.close()
+
+    # --- the page as a drawing (vectors.py) ------------------------------------------------
+
+    def raw_text(self, number: int) -> str:
+        """PDFium's own text of the whole page, in its order, text past the page edge included."""
+        with _LOCK:
+            page = self._page(number)
+            textpage = page.get_textpage()
+            try:
+                return textpage.get_text_range()
+            finally:
+                textpage.close()
+                page.close()
+
+    def paths(self, number: int) -> list[PathObject]:
+        with _LOCK:
+            page = self._page(number)
+            try:
+                crop, rotation = page.get_cropbox(), page.get_rotation() % 360
+                width, height = page.get_size()
+                out: list[PathObject] = []
+                x, y = ctypes.c_float(), ctypes.c_float()
+                rgba = [ctypes.c_uint() for _ in range(4)]
+                fill_mode, stroked = ctypes.c_int(), ctypes.c_int()
+                for obj in page.get_objects(filter=(pdfium_c.FPDF_PAGEOBJ_PATH,), max_depth=5):
+                    a, b, c, d, e, f = obj.get_matrix().get()
+                    points: list[tuple[float, float]] = []
+                    segments: list[Segment] = []
+                    start = prev = None
+                    for i in range(pdfium_c.FPDFPath_CountSegments(obj.raw)):
+                        seg = pdfium_c.FPDFPath_GetPathSegment(obj.raw, i)
+                        pdfium_c.FPDFPathSegment_GetPoint(seg, x, y)
+                        point = _shown_point(a * x.value + c * y.value + e, b * x.value + d * y.value + f,
+                                             crop, rotation)
+                        points.append(point)
+                        kind = pdfium_c.FPDFPathSegment_GetType(seg)
+                        if kind == pdfium_c.FPDF_SEGMENT_MOVETO:
+                            start = prev = point
+                            continue
+                        if kind == pdfium_c.FPDF_SEGMENT_LINETO and prev is not None:
+                            segments.append((*prev, *point))
+                        prev = point
+                        if pdfium_c.FPDFPathSegment_GetClose(seg) and start is not None and start != point:
+                            segments.append((*point, *start))
+                            prev = start
+                    pdfium_c.FPDFPageObj_GetStrokeColor(obj.raw, *rgba)
+                    stroke = tuple(v.value for v in rgba[:3])
+                    pdfium_c.FPDFPageObj_GetFillColor(obj.raw, *rgba)
+                    pdfium_c.FPDFPath_GetDrawMode(obj.raw, fill_mode, stroked)
+                    xs, ys = [p[0] for p in points], [p[1] for p in points]
+                    on_page = bool(points) and overlaps((min(xs), min(ys), max(xs), max(ys)), width, height)
+                    out.append(PathObject(points, stroke, tuple(v.value for v in rgba[:3]), segments,
+                                          filled=fill_mode.value != pdfium_c.FPDF_FILLMODE_NONE,
+                                          on_page=on_page))
+                return out
+            finally:
+                page.close()
+
+    def text_runs(self, number: int) -> list[TextRun]:
+        # Text objects, not characters in PDFium's reading order: its order can run one label
+        # straight into the next ("Hallway 1Storage Area 2").
+        with _LOCK:
+            page = self._page(number)
+            textpage = page.get_textpage()
+            try:
+                crop, rotation = page.get_cropbox(), page.get_rotation() % 360
+                width, height = page.get_size()
+                size = ctypes.c_float()
+                out: list[TextRun] = []
+                for obj in page.get_objects(filter=(pdfium_c.FPDF_PAGEOBJ_TEXT,), max_depth=5):
+                    n = pdfium_c.FPDFTextObj_GetText(obj.raw, textpage.raw, None, 0)
+                    buf = (ctypes.c_ushort * max(n // 2, 1))()
+                    pdfium_c.FPDFTextObj_GetText(obj.raw, textpage.raw, buf, n)
+                    text = " ".join(bytes(buf).decode("utf-16-le").replace(chr(0), "").split())
+                    if not text:
+                        continue
+                    pdfium_c.FPDFTextObj_GetFontSize(obj.raw, size)
+                    a, b, *_ = obj.get_matrix().get()
+                    box = _shown_box(obj.get_bounds(), crop, rotation)
+                    out.append(TextRun(text, round(size.value * math.hypot(a, b), 2), box,
+                                       vertical=(box[3] - box[1]) > (box[2] - box[0]),
+                                       on_page=overlaps(box, width, height)))
+                return out
+            finally:
+                textpage.close()
                 page.close()

@@ -117,7 +117,7 @@ def layout_text(words: list[dict[str, Any]]) -> str:
     then each date column's values, then the reference ranges, so nothing tells which value
     belongs to which marker. Grouping words by their vertical centre puts a row back on one
     line, and the column position keeps an empty cell empty, so a value stays under its date.
-    This is a general text layout, not a parser for one lab's table.
+    This is a general text layout, not a parser for one report's table.
     """
     if not words:
         return ""

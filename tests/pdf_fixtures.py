@@ -32,30 +32,31 @@ def _canvas(buffer: io.BytesIO) -> canvas.Canvas:
 
 
 def _draw_flowsheet(c: canvas.Canvas) -> None:
-    """A report page: heading, prose with ligature-prone words and symbols, a date-column table."""
+    """A report page: heading, prose with ligature-prone words and symbols, a date-column table
+    (a made-up water inspection sheet)."""
     c.setFont("Helvetica-Bold", 16)
-    c.drawString(72, 740, "Synthetic Lab Report")
+    c.drawString(72, 740, "Synthetic Inspection Report")
     c.setFont("Helvetica", 10)
-    c.drawString(72, 718, "Patient: Test Fixture    Collected: 2025-06-20    Specimen: serum")
-    c.drawString(72, 704, "Office staff confirmed the fifth draft; affinity filter ± 0.5 µmol/L at 37 °C.")
+    c.drawString(72, 718, "Site: Test Fixture    Inspected: 2025-06-20    Sample: tap water")
+    c.drawString(72, 704, "Office staff confirmed the fifth draft; affinity filter ± 0.5 µm/s at 37 °C.")
     c.setFont("Helvetica", 8)
-    c.drawString(72, 692, "Small print: values flagged H or L are outside the reference interval.")
+    c.drawString(72, 692, "Small print: values flagged H or L are outside the expected range.")
 
     # Date columns: two full dates, and a day-month with its year printed below it.
     c.setFont("Helvetica-Bold", 10)
-    c.drawString(72, 660, "Test")
+    c.drawString(72, 660, "Check")
     c.drawString(220, 660, "2025-01-15")
     c.drawString(300, 660, "2025-06-20")
     c.drawString(380, 660, "26-May")
     c.drawString(380, 648, "2025")
-    c.drawString(460, 660, "Reference")
+    c.drawString(460, 660, "Expected")
     c.setFont("Helvetica", 10)
     rows = [
-        ("Glucose", "5.4", "5.1", "4.9", "3.9-5.5 mmol/L"),
-        ("HbA1c", "5.6", "5.8 H", "5.7", "< 5.7 %"),
-        ("LDL Cholesterol", "3.20", "2.95", "", "< 3.40 mmol/L"),
-        ("Vitamin D (25-OH)", "62", "88", "91", "75-250 nmol/L"),
-        ("eGFR", "> 90", "88", "86", ">= 60 mL/min"),
+        ("Water pressure", "5.4", "5.1", "4.9", "3.9-5.5 bar"),
+        ("Chlorine", "0.6", "0.8 H", "0.5", "< 0.7 mg/L"),
+        ("Hardness (total)", "3.20", "2.95", "", "< 3.40 mmol/L"),
+        ("Iron (dissolved)", "62", "88", "91", "75-250 µg/L"),
+        ("Flow rate", "> 90", "88", "86", ">= 60 L/min"),
     ]
     y = 630
     for name, *values, reference in rows:
@@ -245,21 +246,21 @@ def write_scanned_pdf(path: Path, lines: list[tuple[float, float, str]], size: t
 
 def write_turned_icon_pdf(path: Path) -> Path:
     """A results row with a small glyph set at an angle right after its label, as some reports
-    print an icon: "CD4/CD8 Ratio" + turned "m" + "High" + "91%", then a second row below."""
+    print an icon: "Battery Health" + turned "m" + "Low" + "18%", then a second row below."""
     buffer = io.BytesIO()
     c = canvas.Canvas(buffer, pagesize=letter, invariant=1)
     c.setFont("Helvetica", 16)
-    c.drawString(60, 500, "CD4/CD8 Ratio")
+    c.drawString(60, 500, "Battery Health")
     c.saveState()
-    c.translate(60 + c.stringWidth("CD4/CD8 Ratio", "Helvetica", 16), 498)
+    c.translate(60 + c.stringWidth("Battery Health", "Helvetica", 16), 498)
     c.rotate(14)
     c.setFont("Helvetica", 11)
     c.drawString(0, 0, "m")
     c.restoreState()
     c.setFont("Helvetica", 16)
-    c.drawString(255, 500, "High")
+    c.drawString(255, 500, "Low")
     c.setFont("Helvetica", 13)
-    c.drawString(550, 500, "91%")
+    c.drawString(550, 500, "18%")
     c.setFont("Helvetica", 16)
     c.drawString(60, 470, "Next row")
     c.showPage()
@@ -269,6 +270,45 @@ def write_turned_icon_pdf(path: Path) -> Path:
 
 
 # name -> builder. The golden test renders every one of these.
+def drawing_bytes(rotate: int = 0) -> bytes:
+    """A made-up floor plan on a 612 x 792 page: a red stroked room outline, a blue filled
+    square, a black wall line that runs past the left edge, a 10 pt label, a 24 pt heading, a
+    label written up the page, and a label drawn wholly past the left edge."""
+    buffer = io.BytesIO()
+    c = _canvas(buffer)
+    c.setLineWidth(2)
+    c.setStrokeColorRGB(1, 0, 0)
+    c.rect(100, 500, 200, 100, stroke=1, fill=0)  # x 100-300, y 500-600 in PDF space
+    c.setStrokeColorRGB(0, 0, 0)
+    c.setFillColorRGB(0, 0, 1)
+    c.rect(400, 100, 50, 50, stroke=0, fill=1)
+    c.line(-50, 300, 200, 300)
+    c.setFillColorRGB(0, 0, 0)
+    c.setFont("Helvetica", 10)
+    c.drawString(120, 550, "Kitchen 1")
+    c.setFont("Helvetica", 24)
+    c.drawString(72, 720, "Synthetic Plan")
+    c.saveState()
+    c.translate(350, 400)
+    c.rotate(90)
+    c.setFont("Helvetica", 10)
+    c.drawString(0, 0, "Hallway 2")
+    c.restoreState()
+    c.setFont("Helvetica", 10)
+    c.drawString(-120, 200, "Storage 3")
+    c.showPage()
+    c.save()
+    pdf = buffer.getvalue()
+    if not rotate:
+        return pdf
+
+    def edit(writer: PdfWriter) -> None:
+        for page in writer.pages:
+            page.rotate(rotate)
+
+    return _rewrite(pdf, edit)
+
+
 FIXTURES: dict[str, Callable[[], bytes]] = {
     "flowsheet.pdf": flowsheet_bytes,
     "rotated-90.pdf": lambda: rotated_bytes(90),
@@ -279,6 +319,8 @@ FIXTURES: dict[str, Callable[[], bytes]] = {
     "encrypted-user-password.pdf": lambda: encrypted_bytes("user-secret"),
     "encrypted-owner-only.pdf": lambda: encrypted_bytes(""),
     "images.pdf": images_bytes,
+    "drawing.pdf": drawing_bytes,
+    "drawing-rotated-90.pdf": lambda: drawing_bytes(rotate=90),
 }
 
 
