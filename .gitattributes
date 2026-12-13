@@ -1,0 +1,2 @@
+# Test PDFs are binary: never convert their line endings on checkout.
+*.pdf binary

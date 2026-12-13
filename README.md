@@ -13,6 +13,8 @@ is, without calling any model.
 - **Date-column tables**: on a sheet with one column per date, a value must sit under the date
   it is reported for.
 - **A small rules engine** for checks on extracted values (required, range, dates, patterns).
+- **Pages as drawings**: path objects (vertices, segments, stroke and fill colours) and text
+  objects (with font size) for PDFs whose lines carry the meaning, such as floor plans.
 
 Status: `0.x`. The API may change between minor versions until 1.0.
 
@@ -21,7 +23,7 @@ Status: `0.x`. The API may change between minor versions until 1.0.
 Releases are wheels attached to the GitHub Releases of this repo (not on PyPI):
 
 ```sh
-pip install https://github.com/dmrider/pdf-evidence/releases/download/v0.0.1/pdf_evidence-0.0.1-py3-none-any.whl
+pip install https://github.com/dmrider/pdf-evidence/releases/download/v0.0.2/pdf_evidence-0.0.2-py3-none-any.whl
 ```
 
 For an offline machine, download the wheel and its dependencies into a folder and install with
@@ -39,15 +41,15 @@ from pdf_evidence import open_pdf
 from pdf_evidence.ocr import OcrIndexCache, OcrOptions
 from pdf_evidence.verify import verify_readings
 
-with open_pdf("report.pdf") as doc:
+with open_pdf("invoice.pdf") as doc:
     print(doc.page_count, doc.text(0))
 
 result = verify_readings(
-    "report.pdf",
+    "invoice.pdf",
     [{
-        "field_key": "glucose", "kind": "number", "value": "5.4", "unit": "mmol/L",
-        "collected_date": "2025-06-20", "reference": None,
-        "page": 0, "quote": "Glucose 5.4",
+        "field_key": "total_amount", "kind": "number", "value": "1,250.00", "unit": "EUR",
+        "collected_date": None, "reference": None,
+        "page": 0, "quote": "Total due 1,250.00",
     }],
     ocr_options=OcrOptions(cache=OcrIndexCache("ocr-cache")),
 )
@@ -55,6 +57,20 @@ print(result["results"][0]["status"], result["results"][0]["region"])
 ```
 
 The caller decides which files may be opened: these functions read any path they are given.
+
+### Pages as drawings
+
+```python
+with open_pdf("plan.pdf") as doc:
+    walls = [p for p in doc.paths(0) if p.on_page and not p.filled]
+    labels = [(r.text, r.size, r.box) for r in doc.text_runs(0)]
+```
+
+`paths` and `text_runs` return every object as drawn, also those past the page edge (drawings
+often run past it), with `on_page` saying whether it overlaps the page as shown. `raw_text` is
+PDFium's own text of the whole page, for parsers written against it; `text` is the page as shown,
+laid out for reading. Only the `pdfium` engine reads drawings; another engine raises
+`DEPENDENCY_UNAVAILABLE`.
 
 ## PDF engines
 
@@ -67,7 +83,7 @@ register_engine("myengine", lambda: my_engine_module)
 ```
 
 The engine object provides `version()`, `render_id()` and `open_document(path)`; see
-`pdf_evidence/document.py`.
+`pdf_evidence/document.py`. Its documents may also offer `paths`, `text_runs` and `raw_text`.
 
 **Stored identifiers.** Engine names (`pdfium`), render ids (`pdfium-r2`) and the OCR cache's
 file names are stored by applications with their results. They are public interface: they

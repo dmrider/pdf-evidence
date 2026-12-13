@@ -1,6 +1,6 @@
 [project]
 name = "pdf-evidence"
-version = "0.0.1"
+version = "0.0.2"
 description = "Read PDFs as evidence: page text and word boxes, OCR with a word cache, and checking that a reported value is printed where it is said to be."
 readme = "README.md"
 license = "Apache-2.0"

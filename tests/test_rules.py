@@ -110,7 +110,7 @@ def test_example_invoice_rules():
     assert [r["rule_id"] for r in late["results"] if r["status"] == "fail"] == ["dates.issued_before_due"]
 
 
-def test_example_lab_rules_skip_values_not_printed():
-    data = {"collected_date": "2025-06-20", "reported_date": "2025-06-22", "glucose": "5.4"}
-    result = evaluate_rules(data, rules_file=str(EXAMPLES / "lab-results.yaml"))
+def test_example_meter_rules_skip_values_not_printed():
+    data = {"read_date": "2025-06-20", "billed_date": "2025-06-22", "water_m3": "12.4"}
+    result = evaluate_rules(data, rules_file=str(EXAMPLES / "meter-readings.yaml"))
     assert (result["rules_passed"], result["rules_skipped"], result["rules_failed"]) == (3, 1, 0)
