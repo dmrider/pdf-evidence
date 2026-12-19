@@ -13,7 +13,7 @@ from pdf_evidence.document import (
 from pdf_evidence.errors import PdfEvidenceError
 from pdf_evidence.vectors import PathObject, TextRun
 
-__version__ = "0.0.2"
+__version__ = "0.0.3"
 
 __all__ = [
     "DEFAULT_ENGINE",
