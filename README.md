@@ -15,6 +15,9 @@ is, without calling any model.
 - **A small rules engine** for checks on extracted values (required, range, dates, patterns).
 - **Pages as drawings**: path objects (vertices, segments, stroke and fill colours) and text
   objects (with font size) for PDFs whose lines carry the meaning, such as floor plans.
+- **Scoring extraction runs** against answer keys: correct, wrong and flagged, wrong and not
+  flagged, missing and invented values per document type, and an accuracy bar. Field-list
+  settings say which values a run was asked for, so one answer key serves every setting.
 
 Status: `0.x`. The API may change between minor versions until 1.0.
 
@@ -23,7 +26,7 @@ Status: `0.x`. The API may change between minor versions until 1.0.
 Releases are wheels attached to the GitHub Releases of this repo (not on PyPI):
 
 ```sh
-pip install https://github.com/dmrider/pdf-evidence/releases/download/v0.0.2/pdf_evidence-0.0.2-py3-none-any.whl
+pip install https://github.com/dmrider/pdf-evidence/releases/download/v0.0.3/pdf_evidence-0.0.3-py3-none-any.whl
 ```
 
 For an offline machine, download the wheel and its dependencies into a folder and install with
@@ -71,6 +74,37 @@ often run past it), with `on_page` saying whether it overlaps the page as shown.
 PDFium's own text of the whole page, for parsers written against it; `text` is the page as shown,
 laid out for reading. Only the `pdfium` engine reads drawings; another engine raises
 `DEPENDENCY_UNAVAILABLE`.
+
+### Scoring runs
+
+An answer key lists every value printed on a document; a result holds the readings a run
+produced, in a file of the same name. `pdf_evidence.scoring` matches them by `field_key`,
+compares values by kind (numbers with `<` and thousands, dates in common formats, choices,
+yes/no, free text by token overlap) and counts what the reviewer would and would not have been
+told to check:
+
+```sh
+python -m pdf_evidence.scoring --keys answer-keys --results results/run-1 \
+    --field-lists field-lists --policy policy.json
+```
+
+```python
+from pdf_evidence.scoring import score_document
+
+score = score_document(
+    {"type_number": 1, "type_slug": "invoice",
+     "fields": [{"field_key": "total", "kind": "number", "value": "1,234.50", "page": 0}]},
+    {"readings": [{"field_key": "total", "value": "1234.5", "page": 0, "status": "found",
+                   "confidence": 0.94, "region": {"page": 0, "bbox": [400, 700, 460, 712]}}]},
+)
+print(score["correct"], score["wrong_unflagged"])   # 1 0
+```
+
+The formats of answer keys, results and the policy are at the top of
+`pdf_evidence/scoring.py`; field-list settings (`dates`, `rows`, `choice`, `when`) are described
+in `pdf_evidence/field_settings.py`, which also checks a field list for mistakes
+(`settings_problems`). An application can wrap `scoring.main` with its own default folders,
+policy reader and document-type field.
 
 ## PDF engines
 
